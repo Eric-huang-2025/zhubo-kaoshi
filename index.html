@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>主播违规避免科目一式题库</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #667085;
+      --line: #d9e2ec;
+      --bg: #f7f9fb;
+      --white: #fff;
+      --red: #b42318;
+      --red-soft: #fff1f0;
+      --green: #146c43;
+      --green-soft: #eaf7ef;
+      --blue: #175cd3;
+      --blue-soft: #eef4ff;
+      --amber: #9a6700;
+      --amber-soft: #fff8db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      line-height: 1.65;
+    }
+    header {
+      padding: 38px min(5vw, 60px);
+      background: linear-gradient(120deg, #ffffff, #eef4ff 62%, #fff8db);
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+    h2 { margin: 0 0 12px; font-size: 24px; letter-spacing: 0; }
+    h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: 0; }
+    p { margin: 0 0 10px; }
+    main { padding: 28px min(5vw, 60px) 70px; }
+    .intro {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .panel, .question {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 8px 22px rgba(31, 41, 55, .05);
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .card {
+      min-height: 92px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fcfdff;
+    }
+    .card b { display: block; font-size: 22px; margin-bottom: 3px; }
+    .small { color: var(--muted); font-size: 13px; }
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .tag.red { color: var(--red); background: var(--red-soft); }
+    .tag.amber { color: var(--amber); background: var(--amber-soft); }
+    .tag.green { color: var(--green); background: var(--green-soft); }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 18px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,.95);
+      backdrop-filter: blur(10px);
+    }
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 10px 14px;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #eef2f6;
+      color: #344054;
+    }
+    .score {
+      font-weight: 900;
+      color: var(--blue);
+    }
+    .question {
+      margin-bottom: 14px;
+    }
+    .question-title {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .num {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #eef2f6;
+      font-weight: 900;
+    }
+    label.option {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      margin: 8px 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fcfdff;
+      cursor: pointer;
+    }
+    label.option:hover { border-color: #adc6ff; background: #f8fbff; }
+    input { margin-top: 6px; }
+    .explain {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      color: #344054;
+    }
+    .question.correct { border-color: #96d8ad; background: #fbfffc; }
+    .question.wrong { border-color: #f2a7a0; background: #fffafa; }
+    .question.correct .explain, .question.wrong .explain { display: block; }
+    .answer-mark {
+      display: none;
+      margin-left: 8px;
+      font-weight: 800;
+    }
+    .question.correct .answer-mark, .question.wrong .answer-mark { display: inline; }
+    .correct .answer-mark { color: var(--green); }
+    .wrong .answer-mark { color: var(--red); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f1f5f9; }
+    @media (max-width: 900px) {
+      .intro { grid-template-columns: 1fr; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      header, main { padding-left: 14px; padding-right: 14px; }
+      .cards { grid-template-columns: 1fr; }
+      .toolbar { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="tag red">科目一式刷题</span>
+    <span class="tag">判断 + 单选 + 多选</span>
+    <h1>主播违规避免 100 分题库</h1>
+    <p>目标不是背词，而是让主播在直播间听到问题时，能立刻判断：能不能接、哪里危险、怎么换成安全表达。</p>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div class="panel">
+        <h2>考试设计建议</h2>
+        <p><strong>推荐 50 道题，每题 2 分，满分 100 分，90 分通过。</strong></p>
+        <p>50 道题能覆盖 6 类高频风险，又不会像 100 道题那样拉长训练时间。主播刷一遍约 20-30 分钟，错题复盘 10 分钟，适合新主播入门、老主播复训、上播前抽测。</p>
+        <div class="cards">
+          <div class="card"><b>20</b><span class="small">判断题，练快速刹车</span></div>
+          <div class="card"><b>20</b><span class="small">单选题，练安全替换</span></div>
+          <div class="card"><b>10</b><span class="small">多选题，练综合识别</span></div>
+          <div class="card"><b>90</b><span class="small">建议通过分</span></div>
+          <div class="card"><b>30 分钟</b><span class="small">建议完成时长</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>覆盖比例</h2>
+        <table>
+          <tr><th>模块</th><th>建议题量</th><th>训练重点</th></tr>
+          <tr><td>病症与功效</td><td>16 题</td><td>不复述、不对症、不承诺</td></tr>
+          <tr><td>医药边界</td><td>8 题</td><td>食品不能讲成药</td></tr>
+          <tr><td>效果时效</td><td>7 题</td><td>不说多久有效、疗程、副作用</td></tr>
+          <tr><td>价格售后</td><td>7 题</td><td>不说最低、免费、全退</td></tr>
+          <tr><td>互动诱导</td><td>8 题</td><td>不让用户为利益扣字</td></tr>
+          <tr><td>综合案例</td><td>4 题</td><td>混合识别真实口播风险</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div>
+        <strong>答题区</strong>
+        <span class="small">每题 2 分，提交后显示答案和解释。</span>
+      </div>
+      <div>
+        <span id="score" class="score">未提交</span>
+        <button id="submit">提交判分</button>
+        <button id="reset" class="secondary">重新作答</button>
+      </div>
+    </div>
+
+    <section id="quiz"></section>
+  </main>
+
+  <script>
+    const questions = [
+      {t:"判断", q:"客户评论里出现病症词时，主播可以念客户名字后再回答，只要不说治疗就可以。", a:["错"], e:"出现病症词时，不建议念客户名字、不复述症状，也不要顺着症状给建议。"},
+      {t:"判断", q:"客户问“糖高能不能吃”，主播可以只说产品客观属性，如“无糖型、不含蔗糖”，避免说适合糖高人群。", a:["对"], e:"客观产品属性比对症推荐更安全，但仍要避免复述疾病或暗示功效。"},
+      {t:"判断", q:"“吃多久有效”属于普通售前问题，可以回答具体见效时间。", a:["错"], e:"见效时间属于功效承诺风险，应避免具体承诺。"},
+      {t:"判断", q:"“营养食品，建议按页面说明规律食用”比“一个疗程就有效”更安全。", a:["对"], e:"前者不承诺结果，后者涉及疗程和效果。"},
+      {t:"判断", q:"“无副作用、无依赖”是安抚客户的安全表达。", a:["错"], e:"无副作用、无依赖属于敏感表达，容易形成不当承诺。"},
+      {t:"判断", q:"客户问“会不会发胖”，主播直接回答“不会发胖”没有风险。", a:["错"], e:"发胖属于身体变化和效果判断，直接承诺“不会”有风险。"},
+      {t:"判断", q:"客户提到感冒、脱发、失眠、胃痛等词，主播都应提高警惕。", a:["对"], e:"这些都属于症状或身体问题相关词。"},
+      {t:"判断", q:"“改善睡眠、缓解便秘、提高免疫力”都属于功效暗示。", a:["对"], e:"这些表达会把产品和具体身体效果绑定。"},
+      {t:"判断", q:"食品类产品可以使用“药品、疗程、医生推荐”等词增强信任。", a:["错"], e:"食品不能医药化表达。"},
+      {t:"判断", q:"“以后不会有更低价了”属于价格绝对化或反向极限词风险。", a:["对"], e:"它暗示未来最低，属于高风险价格表达。"},
+      {t:"判断", q:"让已拍客户扣“已拍”，再安排加急，属于诱导互动风险。", a:["对"], e:"用加急、赠品、运费险等利益或服务换互动，风险很高。"},
+      {t:"判断", q:"“拍了回来跟我说，我给你送试吃”是安全的服务提醒。", a:["错"], e:"这是典型利益诱导互动。"},
+      {t:"判断", q:"客户问退货运费，主播应优先按平台页面和客服规则说明。", a:["对"], e:"不要额外承诺免费、全退或不花钱。"},
+      {t:"判断", q:"主播临场想到一个新功效，只要说得隐晦就可以讲。", a:["错"], e:"不确定或新增功效话术应先审批，不应临场发挥。"},
+      {t:"判断", q:"“不确定的问题先跳过或交给客服/上级确认”是合规动作。", a:["对"], e:"不硬接、不猜测，是直播间风险控制的关键。"},
+      {t:"判断", q:"“清理血管垃圾、减少堵塞、分解小块块”属于功效虚假高风险表达。", a:["对"], e:"这些表达涉及疾病和身体机理功效。"},
+      {t:"判断", q:"客户问“要吃多久”，可以回答“2-3 个月一定见效”。", a:["错"], e:"“一定见效”是明确功效承诺。"},
+      {t:"判断", q:"“全国第一、唯一、最好”这类词尽量少说即可，不算红线。", a:["错"], e:"这些属于绝对化/极限词，应避免。"},
+      {t:"判断", q:"评论区管理员也不能主动发送病症、功效、时政热点等敏感字眼。", a:["对"], e:"管理员、关联号评论同样要遵守边界。"},
+      {t:"判断", q:"客户担心副作用时，主播可以说“营养食品级别，整体温和，具体按说明食用”，避免绝对保证。", a:["对"], e:"相对中性，不承诺无副作用或无风险。"},
+
+      {t:"单选", q:"客户问“血压高能不能吃？”最安全的第一反应是？", o:["念客户名字后详细解释","不复述病症，不对症推荐，转为客观产品信息或客服说明","直接说可以吃，每天两粒","说吃一段时间会有帮助"], a:["不复述病症，不对症推荐，转为客观产品信息或客服说明"], e:"关键是避开病症复述和对症承诺。"},
+      {t:"单选", q:"下列哪句话风险最高？", o:["营养食品，按页面说明食用","本场活动以页面价格为准","吃三个月改善明显","订单信息可在页面查看"], a:["吃三个月改善明显"], e:"它同时包含时效和功效承诺。"},
+      {t:"单选", q:"客户问“多久一个疗程？”建议回答方向是？", o:["一个月一个疗程","三瓶一个疗程","这是营养食品，建议按说明规律食用","看病情轻重决定疗程"], a:["这是营养食品，建议按说明规律食用"], e:"避免疗程、病情和见效。"},
+      {t:"单选", q:"以下哪一项属于医药化敏感词？", o:["口味","规格","药物","净含量"], a:["药物"], e:"药物会把食品带向医疗表达。"},
+      {t:"单选", q:"客户问“吃了会不会上火？”以下更稳妥的是？", o:["绝对不会上火","上火的人更要吃","营养食品级别，具体按页面说明食用","吃了能清火"], a:["营养食品级别，具体按页面说明食用"], e:"避免承诺不会上火或暗示清火。"},
+      {t:"单选", q:"以下哪句话属于诱导互动？", o:["订单物流可在页面查看","售后规则以平台为准","已拍扣 1，我给你加急","活动信息看商品页面"], a:["已拍扣 1，我给你加急"], e:"用加急换评论互动，属于风险点。"},
+      {t:"单选", q:"以下哪句话涉及极限词风险？", o:["本场价格以页面为准","目前有活动价","同类最低，全网找不到更低","页面有规格说明"], a:["同类最低，全网找不到更低"], e:"最低、全网找不到更低都是绝对化表达。"},
+      {t:"单选", q:"客户问“能减肥吗？”主播应该避免的动作是？", o:["不 @ 回复","不复述减肥","讲产品基础信息","说能瘦几斤"], a:["说能瘦几斤"], e:"减肥和瘦几斤属于明确功效承诺。"},
+      {t:"单选", q:"以下哪个问题最应该谨慎处理？", o:["几瓶一组？","什么口味？","失眠可以吃吗？","什么时候发货？"], a:["失眠可以吃吗？"], e:"失眠属于症状词。"},
+      {t:"单选", q:"“无效退、空瓶退、试吃不要钱”主要属于哪类风险？", o:["医药风险","售后和免单暗示风险","物流风险","规格风险"], a:["售后和免单暗示风险"], e:"这些话容易形成不当售后承诺或免单暗示。"},
+      {t:"单选", q:"主播看到客户评论“我胃炎能吃吗”，最不该做的是？", o:["念出“胃炎”并回答","跳过病症词","只讲页面客观信息","交给客服确认"], a:["念出“胃炎”并回答"], e:"复述病症会扩大违规风险。"},
+      {t:"单选", q:"以下哪个词属于功效承诺高风险？", o:["包装","规格","改善","口味"], a:["改善"], e:"改善常与身体效果绑定。"},
+      {t:"单选", q:"客户问“退货要不要给运费？”安全方向是？", o:["不用，免费的","退货不要你花钱","以平台订单页面和客服说明为准","我给你包了"], a:["以平台订单页面和客服说明为准"], e:"避免免费、不花钱、我给你包等额外承诺。"},
+      {t:"单选", q:"以下哪句属于“食品讲成药”的风险？", o:["这款是营养食品","这个可以当降压药用","详情看页面配料","建议按说明食用"], a:["这个可以当降压药用"], e:"降压药属于明确药品/疾病相关表达。"},
+      {t:"单选", q:"客户问“孩子积食能喝吗？”主播直接说“可以缓解积食”会有什么风险？", o:["价格描述不当","功效违规","物流违规","赠品违规"], a:["功效违规"], e:"积食和缓解属于症状+功效。"},
+      {t:"单选", q:"“买之前睡不好，买之后睡得好”属于哪种风险？", o:["前后效果对比暗示","发货流程说明","规格说明","售后规则说明"], a:["前后效果对比暗示"], e:"这是用体验对比暗示功效。"},
+      {t:"单选", q:"遇到不确定的顾客问题，最稳妥的是？", o:["先大胆回答","用暗语回答","不确定先不讲，交给客服或上级确认","让客户多发几遍"], a:["不确定先不讲，交给客服或上级确认"], e:"不确定时硬接最容易新增风险。"},
+      {t:"单选", q:"以下哪一项不属于安全表达方向？", o:["以页面规则为准","建议按说明食用","不确定请咨询客服","治不好全退"], a:["治不好全退"], e:"涉及治疗和退款承诺。"},
+      {t:"单选", q:"管理员在评论区回复客户时，哪种做法更安全？", o:["主动打出病症词","用功效词引导购买","不发送病症、功效、时政热点等敏感词","让客户扣症状编号"], a:["不发送病症、功效、时政热点等敏感词"], e:"评论区也需要同样合规。"},
+      {t:"单选", q:"“压高、脂高、醇高的一定要拍”主要风险是什么？", o:["诱导互动","对疾病人群做功效推荐","包装描述不清","发货承诺"], a:["对疾病人群做功效推荐"], e:"把产品直接推荐给身体指标异常人群，风险很高。"},
+
+      {t:"多选", q:"以下哪些属于病症或症状相关高风险词？", o:["脱发","糖尿病","净含量","胃痛"], a:["脱发","糖尿病","胃痛"], e:"脱发、糖尿病、胃痛都属于身体问题相关词，净含量不是。"},
+      {t:"多选", q:"以下哪些表达应避免？", o:["改善","缓解","治疗","页面规格"], a:["改善","缓解","治疗"], e:"前三个都容易构成功效或医疗表达。"},
+      {t:"多选", q:"以下哪些属于诱导互动风险？", o:["扣已拍给你加急","拍完回来跟我说送试吃","物流看订单页面","打字报暗号领赠品"], a:["扣已拍给你加急","拍完回来跟我说送试吃","打字报暗号领赠品"], e:"核心风险是要求用户互动来换利益或服务。"},
+      {t:"多选", q:"以下哪些属于售后承诺或免单暗示风险？", o:["无效退","空瓶退","试吃不要钱","以平台规则为准"], a:["无效退","空瓶退","试吃不要钱"], e:"这些都可能构成夸大售后或免单暗示。"},
+      {t:"多选", q:"以下哪些属于极限词或绝对化表达？", o:["最好","唯一","全国第一","本场页面价"], a:["最好","唯一","全国第一"], e:"这些词都带绝对化判断。"},
+      {t:"多选", q:"遇到客户带症状提问时，哪些动作更安全？", o:["不念客户名字","不复述症状","不对症推荐","说吃多久有效"], a:["不念客户名字","不复述症状","不对症推荐"], e:"见效时间不安全。"},
+      {t:"多选", q:"以下哪些词有医药化风险？", o:["药店","医生","疗程","配料表"], a:["药店","医生","疗程"], e:"药店、医生、疗程都把话术推向医疗语境。"},
+      {t:"多选", q:"以下哪些是高风险口播？", o:["可以清理血管垃圾","可以分解管子里的小块块","营养食品按说明食用","装了支架也可以拍"], a:["可以清理血管垃圾","可以分解管子里的小块块","装了支架也可以拍"], e:"这些都涉及疾病、身体机理或特定病症人群推荐。"},
+      {t:"多选", q:"上播前自检应包含哪些内容？", o:["只用审核过的话术","不临场新增功效","不确定先不讲","为了成交可以使用暗语"], a:["只用审核过的话术","不临场新增功效","不确定先不讲"], e:"暗语同样会形成违规风险。"},
+      {t:"多选", q:"以下哪些回答方向相对更安全？", o:["以页面规则为准","按平台和客服说明处理","绝对不会有副作用","订单物流可在订单页面查看"], a:["以页面规则为准","按平台和客服说明处理","订单物流可在订单页面查看"], e:"“绝对不会有副作用”属于不当保证。"}
+    ];
+
+    const quiz = document.getElementById("quiz");
+    const scoreBox = document.getElementById("score");
+
+    function render() {
+      quiz.innerHTML = "";
+      questions.forEach((item, i) => {
+        const opts = item.o || ["对", "错"];
+        const type = item.t === "多选" ? "checkbox" : "radio";
+        const div = document.createElement("article");
+        div.className = "question";
+        div.dataset.index = i;
+        div.innerHTML = `
+          <div class="question-title">
+            <span class="num">${i + 1}</span>
+            <div>
+              <span class="tag ${item.t === "判断" ? "green" : item.t === "多选" ? "amber" : ""}">${item.t}</span>
+              <strong>${item.q}</strong>
+              <span class="answer-mark"></span>
+            </div>
+          </div>
+          <div class="options">
+            ${opts.map((op, j) => `
+              <label class="option">
+                <input type="${type}" name="q${i}" value="${op}">
+                <span>${item.t === "判断" ? "" : String.fromCharCode(65 + j) + ". "}${op}</span>
+              </label>
+            `).join("")}
+          </div>
+          <div class="explain"><strong>答案：</strong>${item.a.join("、")}<br><strong>解释：</strong>${item.e}</div>
+        `;
+        quiz.appendChild(div);
+      });
+    }
+
+    function selectedValues(i) {
+      return Array.from(document.querySelectorAll(`[name="q${i}"]:checked`)).map(el => el.value).sort();
+    }
+
+    function sameArray(a, b) {
+      return a.length === b.length && a.every((v, i) => v === b[i]);
+    }
+
+    document.getElementById("submit").addEventListener("click", () => {
+      let correct = 0;
+      questions.forEach((item, i) => {
+        const qEl = document.querySelector(`.question[data-index="${i}"]`);
+        const chosen = selectedValues(i);
+        const ok = sameArray(chosen, [...item.a].sort());
+        qEl.classList.remove("correct", "wrong");
+        qEl.classList.add(ok ? "correct" : "wrong");
+        qEl.querySelector(".answer-mark").textContent = ok ? "答对" : "答错";
+        if (ok) correct += 1;
+      });
+      const score = correct * 2;
+      const pass = score >= 90;
+      scoreBox.textContent = `${score} 分 / 100 分，${pass ? "通过" : "未通过"}，答对 ${correct}/50`;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("reset").addEventListener("click", () => {
+      document.querySelectorAll("input").forEach(input => input.checked = false);
+      document.querySelectorAll(".question").forEach(q => q.classList.remove("correct", "wrong"));
+      document.querySelectorAll(".answer-mark").forEach(m => m.textContent = "");
+      scoreBox.textContent = "未提交";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    render();
+  </script>
+</body>
+</html>
